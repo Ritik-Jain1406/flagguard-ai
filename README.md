@@ -1,120 +1,121 @@
-\# FlagGuard AI
+# 🚩 FlagGuard AI
 
+**AI-Powered Release Safety Agent | Human-in-the-Loop | Feature Flags**
 
+FlagGuard AI is an automated release-safety tool that analyzes Git changes, detects production risks, and protects sensitive code using feature flags.
 
-AI-powered release safety agent that inspects `git diff` changes for production risk, requests human-in-the-loop approval, auto-provisions Flagsmith feature flags, and wraps risky logic safely.
+It helps prevent risky changes to pricing, discounts, payments, and authentication logic from reaching production without proper review.
 
+## ✨ Key Features
 
+- **AI Risk Detection** – Analyzes unstaged `git diff` changes using Gemini API with a deterministic local fallback.
+- **Human Approval** – Displays a risk report and code preview before applying any changes.
+- **Automatic Feature Flags** – Creates Flagsmith feature flags in a safe `OFF` state.
+- **Safe Code Wrapping** – Protects experimental logic while preserving stable code as the default fallback.
+- **Instant Kill-Switch** – Enable or disable risky features directly from Flagsmith Cloud without redeployment.
 
-\## What It Does
+## 🛠️ Tech Stack
 
+`Python` · `Gemini API` · `Flagsmith` · `Git` · `Rich`
 
+## 📁 Project Structure
 
-Shipping unguarded changes to sensitive paths (pricing, discounts, payments, authentication) can cause immediate production incidents and revenue loss. FlagGuard AI acts as an automated release guardrail before code goes live:
+```text
+flagguard-ai/
+├── flagguard.py          # Release safety CLI agent
+├── checkout_service.py   # Feature-flagged checkout demo
+├── .gitignore            # Environment and cache exclusions
+└── README.md             # Project documentation
+```
 
+## ⚙️ Setup
 
+### 1. Clone the Repository
 
-1\. \*\*Risk Detection:\*\* Inspects unstaged changes via `git diff` using the Gemini API (`google-genai`)—with a fast, deterministic local fallback so pipelines never stall.
+```bash
+git clone https://github.com/Ritik-Jain1406/flagguard-ai.git
+cd flagguard-ai
+```
 
-2\. \*\*Human-in-the-Loop Approval:\*\* Displays a terminal risk report and syntax-highlighted preview of the guarded file, pausing at an explicit `\[y/n]` confirmation prompt before making any changes.
+### 2. Create a Virtual Environment
 
-3\. \*\*Auto-Flag Provisioning:\*\* Calls the Flagsmith REST Management API to automatically create a new feature flag in safe `OFF` mode (`default\_enabled: False`).
+```bash
+python -m venv venv
+venv\Scripts\activate
+```
 
-4\. \*\*Safe Code Wrapping:\*\* Wraps the risky code path behind the Flagsmith Python SDK (`flagsmith.get\_environment\_flags().is\_feature\_enabled(...)`), keeping the original stable logic as the default fallback.
+### 3. Install Dependencies
 
-5\. \*\*Instant Kill-Switch:\*\* Toggle the feature `ON` or `OFF` live in Flagsmith Cloud without modifying or redeploying code.
+```bash
+pip install flagsmith google-genai requests python-dotenv rich
+```
 
+### 4. Configure Environment Variables
 
+Create a `.env` file in the project root:
 
-\## Project Structure
+```env
+GEMINI_API_KEY=your_gemini_api_key
+FLAGSMITH_ORG_API_KEY=your_flagsmith_organization_api_key
+FLAGSMITH_PROJECT_ID=your_flagsmith_project_id
+FLAGSMITH_SERVER_KEY=your_flagsmith_environment_server_key
+```
 
+## 🚀 Usage
 
+### Step 1: Introduce a Risky Change
 
-&#x20;   flagguard-ai/
+Modify sensitive logic in `checkout_service.py` without staging the changes.
 
-&#x20;   ├── flagguard.py          # CLI release-safety agent (diff analysis, Flagsmith API, code wrapper)
+### Step 2: Run FlagGuard AI
 
-&#x20;   ├── checkout\_service.py   # Sample checkout service protected by Flagsmith feature flags
+```bash
+python flagguard.py
+```
 
-&#x20;   ├── .gitignore            # Excludes .env, venv/, and \_\_pycache\_\_/
+### Step 3: Review and Approve
 
-&#x20;   └── README.md             # Setup and usage instructions
+Review the risk report and guarded-code preview.
 
+Type `y` to approve feature-flag creation and code wrapping, or `n` to cancel.
 
+### Step 4: Verify Safe Default
 
-\## Setup \& Installation
+With the feature flag **OFF**, run:
 
+```bash
+python checkout_service.py
+```
 
+Expected output:
 
-\### 1. Clone the repository \& create a virtual environment
+```python
+{
+    'user_id': 'user_101',
+    'status': 'success',
+    'engine': 'v1_stable',
+    'total_charged': 1180.0
+}
+```
 
+### Step 5: Test the Kill-Switch
 
+1. Enable `experimental_checkout_pricing` in Flagsmith Cloud.
+2. Run `python checkout_service.py` again.
+3. The experimental pricing engine becomes active.
+4. Disable the flag to instantly return to the stable implementation.
 
-&#x20;   git clone https://github.com/Ritik-Jain1406/flagguard-ai.git
+## 🔐 Safety First
 
-&#x20;   cd flagguard-ai
+- Experimental features are disabled by default.
+- Human approval is required before modifying code.
+- Stable logic remains the fallback.
+- Feature rollout can be controlled remotely through Flagsmith.
 
-&#x20;   python -m venv venv
+## 🎯 Project Goal
 
-&#x20;   venv\\Scripts\\activate
+To demonstrate how **AI-assisted code review, feature flags, and human approval** can work together to make software releases safer and more reliable.
 
+---
 
-
-\### 2. Install dependencies
-
-
-
-&#x20;   pip install flagsmith google-genai requests python-dotenv rich
-
-
-
-\### 3. Configure environment variables
-
-
-
-Create a `.env` file in the project root with your API keys:
-
-
-
-&#x20;   GEMINI\_API\_KEY=your\_gemini\_api\_key
-
-&#x20;   FLAGSMITH\_ORG\_API\_KEY=your\_flagsmith\_organization\_api\_key
-
-&#x20;   FLAGSMITH\_PROJECT\_ID=your\_flagsmith\_project\_id
-
-&#x20;   FLAGSMITH\_SERVER\_KEY=your\_flagsmith\_environment\_server\_key
-
-
-
-\## How to Run \& Test
-
-
-
-1\. \*\*Introduce a risky change\*\* in `checkout\_service.py` (for example, modifying pricing or discount logic) without staging it.
-
-2\. \*\*Run FlagGuard AI:\*\*
-
-
-
-&#x20;      python flagguard.py
-
-
-
-3\. \*\*Approve flag creation:\*\* Review the risk panel and wrapped code preview, then type `y` to create the flag in Flagsmith (`OFF` by default) and update `checkout\_service.py`.
-
-4\. \*\*Verify safe default (`Flag OFF`):\*\*
-
-
-
-&#x20;      python checkout\_service.py
-
-&#x20;      # Output: {'user\_id': 'user\_101', 'status': 'success', 'engine': 'v1\_stable', 'total\_charged': 1180.0}
-
-
-
-5\. \*\*Test live rollout \& kill-switch (`Flag ON` -> `Flag OFF`):\*\*
-
-&#x20;  - Toggle `experimental\_checkout\_pricing` \*\*ON\*\* in your Flagsmith Cloud dashboard and run `python checkout\_service.py` again—it switches live to `v2\_experimental\_pricing` (`590.0`).
-
-&#x20;  - Toggle it back \*\*OFF\*\* to instantly revert to `v1\_stable` (`1180.0`) with zero code changes.
-
+*Built to make risky releases safer, one feature flag at a time.*
